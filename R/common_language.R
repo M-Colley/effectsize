@@ -520,7 +520,8 @@ wmw_odds <- function(
     x <- data[data$g == "x", "r"] - mu
     y <- data[data$g == "y", "r"]
 
-    bayestestR::overlap(x, y)
+    # numerical integration of the density estimates can slightly exceed 1
+    min(1, as.numeric(bayestestR::overlap(x, y)))
   }
   out <- .cles_non_parametric(..., est = OVL_np)
   colnames(out)[1] <- "Overlap"

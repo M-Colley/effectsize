@@ -11,6 +11,7 @@
 - `r_to_oddsratio()` properly respects `n` related arguments (thanks @soodoku)
 - `means_ratio()` correctly computes SEs and one sided CIs (thanks @soodoku & @chenyangsu)
 - `rank_biserial(x, y, paired = TRUE)` gives the same CIs as `rank_biserial(x - y)` (#716)
+- `p_overlap(parametric = FALSE)` no longer returns bootstrap CIs above 1.
 
 
 # effectsize 1.0.3

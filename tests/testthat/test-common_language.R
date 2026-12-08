@@ -118,3 +118,11 @@ test_that("CLES | errors", {
   expect_error(cohens_u3(1:3), "two")
   expect_error(p_overlap(1:3), "two")
 })
+
+test_that("p_overlap | non-parametric CI stays within [0, 1]", {
+  skip_if_not_installed("boot")
+  set.seed(1)
+  res <- p_overlap(21:40, 1:20, parametric = FALSE)
+  expect_lte(res$CI_high, 1)
+  expect_gte(res$CI_low, 0)
+})
