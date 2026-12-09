@@ -25,6 +25,21 @@ test_that("interpret generic", {
 })
 
 
+test_that("print_md() for rules", {
+  r_thresh <- rules(c(0.2, 0.5), c("small", "medium", "large"), name = "ziggi")
+  out <- print_md(r_thresh)
+  expect_s3_class(out, "knitr_kable")
+  expect_match(out[1], "Reference Thresholds (ziggi)", fixed = TRUE)
+  expect_true(any(grepl("medium", out, fixed = TRUE)))
+  expect_true(any(grepl("<= 0.5", out, fixed = TRUE)))
+
+  r_vals <- rules(c(1, 2), c("a", "b"), name = "vals")
+  out <- print_md(r_vals)
+  expect_s3_class(out, "knitr_kable")
+  expect_match(out[1], "Reference Values (vals)", fixed = TRUE)
+})
+
+
 test_that("interpret matrix / array", {
   # Matrix
   r <- cor(mtcars[, 8:11])
