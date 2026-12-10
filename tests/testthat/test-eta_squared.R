@@ -911,3 +911,29 @@ test_that("ets_squared | rms", {
   out_lm <- eta_squared(b_lm)
   expect_equal(out[1:2, ], out_lm, ignore_attr = TRUE)
 })
+
+test_that("eta_squared | ARTool anova.art with Error() strata", {
+  # mimics the structure of ARTool::anova() output, without depending on ARTool
+  a <- data.frame(
+    Term = c("Moisture", "Fertilizer", "Moisture:Fertilizer"),
+    Error = c("Tray", "Within", "Within"),
+    Df = c(3, 3, 9),
+    Df.res = c(8, 24, 24),
+    `Sum Sq` = c(7271, 7970, 4132),
+    `Sum Sq.res` = c(813.6, 520.9, 2153),
+    `F value` = c(23.83, 122.4, 5.118),
+    `Pr(>F)` = c(0.000242, 1.112e-14, 0.0006466),
+    check.names = FALSE,
+    stringsAsFactors = FALSE
+  )
+  class(a) <- c("anova.art", "anova", "data.frame")
+  attr(a, "table.description") <- "Repeated Measures Analysis of Variance Table (Type I)"
+
+  out <- eta_squared(a)
+  expect_identical(out$Parameter, c("Moisture", "Fertilizer", "Moisture:Fertilizer"))
+  expect_equal(
+    out$Eta2_partial,
+    (a$`F value` * a$Df) / (a$`F value` * a$Df + a$Df.res),
+    tolerance = 1e-6
+  )
+})

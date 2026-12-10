@@ -6,6 +6,9 @@
 
 ## Bug fixes
 
+- `eta_squared()` and related functions use the term names for *ARTool* ANOVA
+  tables (`anova.art`) of models with `Error()` strata (previously `1`, `2`,
+  `3`).
 - `nnet()` correctly returns two sided CIs (thanks @soodoku)
 - `cohens_f()` respects `generalized` argument (thanks @soodoku)
 - `r_to_oddsratio()` properly respects `n` related arguments (thanks @soodoku)

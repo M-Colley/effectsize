@@ -994,8 +994,14 @@ cohens_f_squared <- function(
   }
 
   # Clean up table ---
+  par_names <- rownames(model)
+  # ARTool's anova.art has numeric row names and a "Term" column for models
+  # with Error() strata
+  if (inherits(model, "anova.art") && "Term" %in% colnames(model)) {
+    par_names <- as.character(model[["Term"]])
+  }
   par_table <- data.frame(
-    Parameter = rownames(model),
+    Parameter = par_names,
     F = model[, Fi],
     df = model[, dfi],
     df_error = model[, df_errori],
