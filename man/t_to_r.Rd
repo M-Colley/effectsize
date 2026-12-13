@@ -111,12 +111,12 @@ functions.
 }
 
 Under these conditions \emph{d} is the mean difference divided by the pooled SD.
-The conversion has no access to the data or the model. It can therefore not
+The conversion has no access to the data or the model. It therefore cannot
 check the conditions.
 
 In other cases the result is an approximation:
 \itemize{
-\item Models with covariates: the residual SD of the model is smaller than the
+\item Models with covariates: the residual SD of the model is usually smaller than the
 SD of the outcome within a group, and the standard error of the contrast
 depends on the covariates. The result is \emph{d} in units of the residual SD
 of the model. Its size changes with the covariates that are included.
