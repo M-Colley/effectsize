@@ -1275,13 +1275,22 @@ cohens_f <- function(
   invisible()
 }
 
+# Names of the variables in each term, such as "x" and "my factor" for the term
+# "factor(x):`my factor`". Patterns like "\\btype\\b" also match "ui.type".
+#' @keywords internal
+.term_variables <- function(terms) {
+  lapply(terms, function(x) {
+    tryCatch(all.vars(str2lang(x)), error = function(e) x)
+  })
+}
+
 #' @keywords internal
 .observed_terms <- function(terms, generalized) {
-  # Which terms involve an observed variable? (adapted from afex)
+  # Which terms involve an observed variable?
   obs <- logical(length(terms))
   if (is.character(generalized)) {
     for (o in generalized) {
-      oi <- grepl(paste0("\\b", o, "\\b"), terms)
+      oi <- vapply(.term_variables(terms), function(x) o %in% x, logical(1))
       if (!any(oi)) {
         insight::format_error(sprintf("Observed variable not in data: %s", o))
       }

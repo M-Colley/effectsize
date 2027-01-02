@@ -268,6 +268,77 @@ test_that("cohens_f() and cohens_f_squared() forward generalized", {
   expect_true(all(is.na(c(f2_gen$CI_low, f2_gen$CI_high))))
 })
 
+test_that("factor names that are part of other factor names", {
+  skip_if_not_installed("afex")
+  set.seed(5)
+  d <- expand.grid(
+    id = factor(1:14),
+    ui.type = c("a1", "a2"),
+    type = c("b1", "b2", "b3")
+  )
+  d$y <- stats::rnorm(14)[d$id] +
+    0.6 * (d$ui.type == "a2") * (d$type != "b1") +
+    stats::rnorm(84)
+  suppressMessages({
+    m <- afex::aov_car(
+      y ~ ui.type * type + Error(id / (ui.type * type)),
+      data = d
+    )
+  })
+
+  # each factor has its own error term (#780)
+  expect_equal(
+    eta_squared(m, verbose = FALSE)$Eta2_partial,
+    anova(m, es = "pes")$pes,
+    tolerance = 1e-6
+  )
+  expect_equal(
+    eta_squared(m, generalized = TRUE, verbose = FALSE)$Eta2_generalized,
+    anova(m, es = "ges", observed = NULL)$ges,
+    tolerance = 1e-6
+  )
+
+  # only terms with this factor are observed, and names with a space work
+  reference <- eta_squared(m, verbose = FALSE)
+  for (new_name in c("uitype", "my type")) {
+    d2 <- stats::setNames(d, c("id", new_name, "type", "y"))
+    suppressMessages({
+      m2 <- afex::aov_ez("id", "y", d2, within = c(new_name, "type"))
+    })
+    expect_equal(
+      eta_squared(m2, verbose = FALSE)$Eta2_partial,
+      reference$Eta2_partial,
+      tolerance = 1e-6
+    )
+    # `anova()` also counts "my type" as "type", so the first name is used
+    if (new_name == "uitype") {
+      observed <- anova(m2, es = "ges", observed = "type")$ges
+    }
+    for (i in list(m, m2)) {
+      out <- eta_squared(i, generalized = "type", verbose = FALSE)
+      expect_equal(out$Eta2_generalized, observed, tolerance = 1e-6)
+    }
+  }
+})
+
+test_that("three within-subject factors keep the order of the ANOVA table", {
+  skip_if_not_installed("afex")
+  set.seed(1)
+  d <- expand.grid(
+    id = factor(1:8),
+    a = c("a1", "a2"),
+    b = c("b1", "b2"),
+    c = c("c1", "c2")
+  )
+  d$y <- stats::rnorm(64)
+  suppressMessages({
+    m <- afex::aov_ez("id", "y", d, within = c("a", "b", "c"))
+  })
+  out <- eta_squared(m, verbose = FALSE)
+  expect_identical(out$Parameter, rownames(m$anova_table))
+  expect_equal(out$Eta2_partial, anova(m, es = "pes")$pes, tolerance = 1e-6)
+})
+
 # generalized Eta -------------------------------------------------------------
 test_that("generalized | between", {
   skip_if_not_installed("afex")

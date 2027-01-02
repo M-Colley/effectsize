@@ -141,23 +141,12 @@
 
     id <- "Subject"
     within_subj <- names(model$idata)
-    within_subj <- lapply(within_subj, function(x) c(NA, x))
-    within_subj <- do.call(expand.grid, within_subj)
-    within_subj <- apply(within_subj, 1, stats::na.omit)
-    ns <- lengths(within_subj)
-    within_subj <- sapply(within_subj, paste, collapse = ":")
-    within_subj <- within_subj[order(ns)]
-    within_subj <- Filter(function(x) nzchar(x, keepNA = TRUE), within_subj)
-    l <- sapply(
-      paste0("\\b", within_subj, "\\b"),
-      grepl,
-      x = aov_tab$Parameter,
-      simplify = TRUE
+    # The within-subject factors of a term define its error stratum
+    aov_tab$Group <- vapply(
+      .term_variables(aov_tab$Parameter),
+      function(x) paste(c(id, intersect(within_subj, x)), collapse = ":"),
+      character(1)
     )
-    l <- apply(l, 1, function(x) if (any(x)) max(which(x)) else 0)
-    l <- c(NA, within_subj)[l + 1]
-    l <- sapply(l, function(x) paste0(stats::na.omit(c(id, x)), collapse = ":"))
-    aov_tab$Group <- l
 
     aov_tab <- split(aov_tab, aov_tab$Group)
     aov_tab <- lapply(aov_tab, function(x) {
@@ -199,7 +188,7 @@
     } else if (!include_intercept && "(Intercept)" %in% orig_terms) {
       orig_terms <- setdiff(orig_terms, "(Intercept)")
     }
-    out <- out[match(out$Parameter, orig_terms), ]
+    out <- out[order(match(out$Parameter, orig_terms)), ]
 
     attr(out, "anova_type") <- as.numeric(utils::as.roman(model$type))
     attr(out, "approximate") <- FALSE
