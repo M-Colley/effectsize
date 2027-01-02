@@ -216,6 +216,52 @@ test_that("cor.test / other", {
   expect_warning(effectsize(r_), "parameters")
 })
 
+test_that("one way, unequal variances", {
+  set.seed(1)
+  g <- gl(5, 12)
+  y <- rnorm(60) + c(0, 0, 0, 0.5, 0.9)[g]
+  welch <- oneway.test(y ~ g)
+  f <- welch$statistic[[1]]
+  omega <- 4 * (f - 1) / (4 * (f - 1) + 60)
+
+  # the sample size is that of the data, not that of the degrees of freedom
+  out <- effectsize(welch, type = "omega", verbose = FALSE)
+  expect_equal(out$Omega2, omega, tolerance = 1e-8)
+  expect_equal(
+    effectsize(welch, type = "eta", verbose = FALSE),
+    F_to_eta2(f, 4, 55),
+    tolerance = 1e-8,
+    ignore_attr = TRUE
+  )
+  expect_equal(
+    rmsse(welch, verbose = FALSE)$RMSSE,
+    sqrt(f / 12),
+    tolerance = 1e-8
+  )
+
+  # data not available: use `n`
+  d <- data.frame(y = y, g = g)
+  welch <- oneway.test(y ~ g, data = d)
+  rm(y, g)
+  expect_message(
+    {
+      out <- effectsize(welch, type = "omega")
+    },
+    regexp = "sample size is unknown"
+  )
+  expect_gt(out$Omega2, omega)
+  out <- effectsize(welch, type = "omega", n = 60, verbose = FALSE)
+  expect_equal(out$Omega2, omega, tolerance = 1e-8)
+  out <- omega_squared(welch, n = 60, verbose = FALSE)
+  expect_equal(out[[1]], omega, tolerance = 1e-8)
+
+  # objects with the same names, but other values are not used
+  y <- rnorm(60)
+  g <- gl(5, 12)
+  out <- suppressMessages(effectsize(welch, type = "omega"))
+  expect_gt(out$Omega2, omega)
+})
+
 test_that("one way", {
   onew <- oneway.test(mpg ~ cyl, mtcars)
   expect_message(effectsize(onew), "var")

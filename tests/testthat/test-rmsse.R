@@ -100,6 +100,11 @@ test_that("rmsse | oneway.test", {
   # Welch's test does not give the sample size
   onew <- oneway.test(mpg ~ factor(cyl), data = mtcars)
   expect_error(rmsse(onew, verbose = FALSE), "F_to_rmsse")
+  expect_equal(
+    rmsse(onew, n = 32, verbose = FALSE)$RMSSE,
+    sqrt(onew$statistic[[1]] / (32 / 3)),
+    tolerance = 1e-8
+  )
   expect_error(rmsse(t.test(mtcars$mpg)), "one-way")
 })
 

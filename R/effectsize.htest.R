@@ -389,31 +389,45 @@ effectsize.htest <- function(model, type = NULL, verbose = TRUE, ...) {
 }
 
 #' @keywords internal
-.effectsize_oneway.test <- function(model, type = NULL, verbose = TRUE, ...) {
-  # Get data?
-  model_data <- insight::get_data(model)
-  data1 <- .data_from_formula(model_data, model, verbose, ...)
-
-  approx1 <- is.null(data1)
-
-  approx1 <- grepl("not assuming", model$method, fixed = TRUE)
-  if (approx1 && verbose) {
-    insight::format_alert(
-      "`var.equal = FALSE` - effect size is an {.b approximation.}"
-    )
-  }
-
+.effectsize_oneway.test <- function(
+  model,
+  type = NULL,
+  verbose = TRUE,
+  n = NULL,
+  ...
+) {
   if (is.null(type)) {
     type <- "eta"
   }
 
   n_groups <- model$parameter[[1]] + 1
-  n <- model$parameter[[2]] + n_groups
-  if (approx1 && tolower(type) == "rmsse") {
-    insight::format_error(
-      "The sample size cannot be derived from a test with `var.equal = FALSE`.",
-      "Use `F_to_rmsse()` directly."
-    )
+  df_error <- model$parameter[[2]]
+  approx1 <- grepl("not assuming", model$method, fixed = TRUE)
+
+  if (approx1) {
+    # Welch's test reduces the error degrees of freedom, but the effect sizes
+    # need those of the design, which follow from the number of observations
+    if (is.null(n)) {
+      n <- .n_obs_oneway.test(model)
+    }
+    if (!is.null(n)) {
+      df_error <- n - n_groups
+    } else if (tolower(type) == "rmsse") {
+      insight::format_error(
+        "The sample size cannot be derived from a test with `var.equal = FALSE`.",
+        "Pass it as argument `n`, or use `F_to_rmsse()` directly."
+      )
+    }
+    if (verbose) {
+      insight::format_alert(
+        "`var.equal = FALSE` - effect size is an {.b approximation.}",
+        if (is.null(n)) {
+          "It is too large, because the sample size is unknown. Pass it as argument `n`."
+        }
+      )
+    }
+  } else {
+    n <- df_error + n_groups
   }
 
   f <- switch(
@@ -438,13 +452,35 @@ effectsize.htest <- function(model, type = NULL, verbose = TRUE, ...) {
   out <- f(
     f = model$statistic,
     df = model$parameter[1],
-    df_error = model$parameter[2],
+    df_error = df_error,
     verbose = verbose,
     ...
   )
   colnames(out)[1] <- sub("_partial", "", colnames(out)[1], fixed = TRUE)
   attr(out, "approximate") <- approx1
   out
+}
+
+# Sample size of a Welch test, or `NULL` if its data is not available. The
+# data is found by its name, which can refer to another object in the meantime.
+# So we check that the data gives the same test result.
+#' @keywords internal
+.n_obs_oneway.test <- function(model) {
+  tryCatch(
+    {
+      model_data <- insight::get_data(model, verbose = FALSE)
+      model_data <- stats::na.omit(data.frame(
+        y = model_data[[1]],
+        group = model_data[[2]]
+      ))
+      test <- stats::oneway.test(y ~ group, data = model_data)
+      results <- c("statistic", "parameter")
+      if (isTRUE(all.equal(test[results], model[results]))) {
+        nrow(model_data)
+      }
+    },
+    error = function(e) NULL
+  )
 }
 
 #' @keywords internal
