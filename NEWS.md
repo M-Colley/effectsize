@@ -38,7 +38,7 @@
 - `nnet()` correctly returns two sided CIs (thanks @soodoku)
 - `cohens_f()` respects `generalized` argument (thanks @soodoku)
 - `r_to_oddsratio()` properly respects `n` related arguments (thanks @soodoku)
-- `eta_squared()`, `omega_squared()` and `epsilon_squared()` for repeated measures models from *afex* and *car* used the error term of another factor if the name of a factor is the last part of this other name, such as `type` and `ui.type`, or contains a space (#780). Effects of models with three within-subject factors have the same order as in the ANOVA table.
+- `eta_squared()`, `omega_squared()` and `epsilon_squared()` for repeated measures ANOVAs (`afex_aov` and `Anova.mlm` objects) used the error term of another factor if the name of a factor is the last part of this other name, such as `type` and `ui.type`, or contains a space (#780). Effects of models with three within-subject factors have the same order as in the ANOVA table.
 - Effect sizes for `oneway.test()` with `var.equal = FALSE` were too large, because the sample size was computed from the reduced degrees of freedom of Welch's test. They now use the number of observations. If the data is not available, pass this number as the new argument `n`, as in `effectsize(test, type = "omega", n = 60)` (#780).
 - `means_ratio()` correctly computes SEs and one sided CIs (thanks @soodoku & @chenyangsu)
 - `glass_delta(paired = TRUE)` gives an informative error instead of failing with a duplicated-argument error (#740).
